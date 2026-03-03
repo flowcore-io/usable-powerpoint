@@ -1049,6 +1049,37 @@ const tools: PptxTool[] = [
       });
     },
   },
+
+  // ─── Get Slide Screenshot ─────────────────────────────────────────────────
+  {
+    schema: {
+      name: 'get_slide_screenshot',
+      description:
+        'Capture the currently selected slide as a PNG image for visual context. ' +
+        'Call this when you need to understand layout, positioning, or visual arrangement ' +
+        'that cannot be determined from shape data alone. After this tool runs, ' +
+        'the screenshot will be queued as an attachment in the chat — ask the user ' +
+        'to send it so you can see the slide visually.',
+      parameters: { type: 'object', properties: {} },
+    },
+    handler: async () => {
+      return PowerPoint.run(async (context) => {
+        const selectedSlides = context.presentation.getSelectedSlides();
+        selectedSlides.load('items');
+        await context.sync();
+
+        if (selectedSlides.items.length === 0) {
+          throw new Error('No slide is currently selected.');
+        }
+
+        const slide = selectedSlides.items[0];
+        const img = slide.getImageAsBase64({ height: 400 });
+        await context.sync();
+
+        return { base64: img.value, mimeType: 'image/png' as const };
+      });
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

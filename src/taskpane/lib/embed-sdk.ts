@@ -103,6 +103,19 @@ export class UsableChatEmbed {
     });
   }
 
+  addImage(base64OrDataUrl: string, options?: { mimeType?: string; fileName?: string }): void {
+    let base64 = base64OrDataUrl;
+    let mimeType = options?.mimeType ?? 'image/png';
+    if (base64OrDataUrl.startsWith('data:')) {
+      const match = base64OrDataUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) { mimeType = match[1]; base64 = match[2]; }
+    }
+    this.postToIframe({
+      type: 'ADD_IMAGE',
+      payload: { base64, mimeType, fileName: options?.fileName ?? 'slide.png' },
+    });
+  }
+
   destroy(): void {
     window.removeEventListener("message", this.messageListener);
   }

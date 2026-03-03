@@ -60,7 +60,20 @@ export function useChatEmbed(
       iframeOrigin: IFRAME_ORIGIN,
 
       onToolCall: async (tool, args, requestId) => {
-        return handlePptxToolCall(tool, args, requestId);
+        const result = await handlePptxToolCall(tool, args, requestId);
+        if (
+          tool === 'get_slide_screenshot' &&
+          result !== null &&
+          typeof result === 'object' &&
+          'base64' in result &&
+          typeof (result as { base64: unknown }).base64 === 'string'
+        ) {
+          embed.addImage((result as { base64: string }).base64, {
+            mimeType: 'image/png',
+            fileName: 'current-slide.png',
+          });
+        }
+        return result;
       },
 
       onTokenRefreshRequired: ensureValidToken,
