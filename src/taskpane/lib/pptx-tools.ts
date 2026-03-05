@@ -1076,7 +1076,16 @@ const tools: PptxTool[] = [
         const img = slide.getImageAsBase64({ height: 400 });
         await context.sync();
 
-        return { base64: img.value, mimeType: 'image/png' as const };
+        // Office.js getImageAsBase64() returns base64 with embedded line breaks
+        // which cause atob() to fail in the iframe. Strip all whitespace first.
+        const cleanBase64 = img.value.replace(/\s+/g, '');
+
+        return {
+          success: true,
+          base64: cleanBase64,
+          mimeType: 'image/png' as const,
+          message: 'Screenshot captured and queued as an attachment in the chat input. Ask the user to send it so you can see the slide visually.',
+        };
       });
     },
   },

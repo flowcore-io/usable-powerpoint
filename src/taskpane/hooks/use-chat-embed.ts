@@ -55,6 +55,12 @@ export function useChatEmbed(
       iframe.src = targetSrc;
     }
 
+    // Track result objects for which addImage() has already been called.
+    // handlePptxToolCall returns the *same cached object* to both duplicate
+    // listeners, so a WeakSet on the result reference reliably deduplicates
+    // the addImage() call without needing a TTL or content hash.
+    const sentImages = new WeakSet<object>();
+
     // Create the embed SDK instance
     const embed = new UsableChatEmbed(iframe, {
       iframeOrigin: IFRAME_ORIGIN,
@@ -66,12 +72,28 @@ export function useChatEmbed(
           result !== null &&
           typeof result === 'object' &&
           'base64' in result &&
-          typeof (result as { base64: unknown }).base64 === 'string'
+          typeof (result as { base64: unknown }).base64 === 'string' &&
+          !sentImages.has(result as object)
         ) {
+          sentImages.add(result as object);
           embed.addImage((result as { base64: string }).base64, {
             mimeType: 'image/png',
             fileName: 'current-slide.png',
           });
+          // Strip base64 from the tool response so the AI doesn't receive a
+          // giant unusable blob — the image is delivered separately via addImage().
+          const { base64: _b64, ...rest } = result as Record<string, unknown>;
+          return rest;
+        }
+        // Second duplicate call: result already in sentImages, still strip base64.
+        if (
+          tool === 'get_slide_screenshot' &&
+          result !== null &&
+          typeof result === 'object' &&
+          'base64' in result
+        ) {
+          const { base64: _b64, ...rest } = result as Record<string, unknown>;
+          return rest;
         }
         return result;
       },
